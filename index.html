@@ -1,340 +1,330 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="vi">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Git & GitHub — Từ quản lý phiên bản đến cộng tác nhóm</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Git Conflict · Merge & Rebase</title>
 <style>
 :root{
-  --bg:#0b1020;--panel:#121a2e;--panel2:#18233b;--text:#edf2ff;--muted:#aab6d3;
-  --line:rgba(255,255,255,.12);--blue:#78a9ff;--mint:#6ee7c2;--pink:#f3a6d8;--gold:#ffd479;
+  --bg:#0b1020;--panel:#121a2e;--panel2:#18233b;--text:#edf2ff;--muted:#a8b4ce;
+  --line:#34415f;--blue:#7aa7ff;--cyan:#62d8df;--pink:#ff8eb5;--yellow:#ffd479;
+  --green:#8ee0b2;--red:#ff8585;--shadow:0 22px 70px #0007;
 }
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
-body:before{content:"";position:fixed;inset:0;background:radial-gradient(circle at 85% 15%,rgba(91,126,255,.16),transparent 30%),radial-gradient(circle at 10% 85%,rgba(110,231,194,.10),transparent 32%);pointer-events:none}
-.deck{height:100%;position:relative}
-.slide{position:absolute;inset:0;padding:clamp(24px,4vw,64px) clamp(24px,6vw,88px) 86px;display:flex;flex-direction:column;justify-content:center;opacity:0;transform:translateX(34px) scale(.99);transition:opacity .42s ease,transform .42s ease;pointer-events:none;overflow-y:auto;overscroll-behavior:contain}
-.slide.active{opacity:1;transform:none;pointer-events:auto}
-.eyebrow{color:var(--mint);font-size:.78rem;letter-spacing:.18em;text-transform:uppercase;font-weight:800;margin-bottom:18px}
-h1{font-size:clamp(2.8rem,7vw,6.5rem);line-height:.98;letter-spacing:-.055em;margin:0 0 24px}
-h2{font-size:clamp(2rem,4.3vw,4rem);line-height:1.04;letter-spacing:-.04em;margin:0 0 24px}
-h3{font-size:1.18rem;margin:0 0 10px}
-p{color:var(--muted);font-size:clamp(1rem,1.55vw,1.28rem);line-height:1.65;margin:8px 0}
+body:before{content:"";position:fixed;inset:0;background:radial-gradient(ellipse at 15% 15%,#1b3260 0,transparent 38%),radial-gradient(ellipse at 90% 85%,#20304d 0,transparent 35%);pointer-events:none}
+.deck{height:100%;display:grid;place-items:center;padding:28px}
+.slide{display:none;position:relative;width:min(1180px,96vw);height:min(680px,88vh);padding:54px 66px 62px;border:1px solid #34415f;border-radius:26px;background:linear-gradient(145deg,#121a2eF2,#0e1628F5);box-shadow:var(--shadow);overflow:hidden}
+.slide.active{display:flex;flex-direction:column;animation:enter .35s ease}
+@keyframes enter{from{opacity:.3;transform:translateY(10px) scale(.99)}to{opacity:1;transform:none}}
+.kicker{font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:var(--cyan);font-weight:800;margin-bottom:18px}
+h1{font-size:clamp(42px,6vw,76px);line-height:1.03;letter-spacing:-.055em;margin:0 0 22px}
+h2{font-size:clamp(32px,4vw,48px);letter-spacing:-.04em;line-height:1.08;margin:0 0 22px}
+h3{font-size:20px;margin:0 0 10px}
+p{color:var(--muted);font-size:19px;line-height:1.5;margin:8px 0}
 strong{color:var(--text)}
-.accent{color:var(--blue)}.mint{color:var(--mint)}.pink{color:var(--pink)}.gold{color:var(--gold)}
-.sub{font-size:clamp(1.05rem,2vw,1.45rem);max-width:850px}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:20px}
-.grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
-.card{background:linear-gradient(145deg,rgba(24,35,59,.92),rgba(18,26,46,.92));border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:0 16px 40px rgba(0,0,0,.15)}
-.card p{font-size:1rem;margin-bottom:0}
-.tag{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;padding:8px 13px;color:var(--muted);font-size:.88rem;margin:5px 6px 0 0}
-.pill{display:inline-block;border-radius:999px;padding:5px 10px;font-size:.76rem;font-weight:800;background:rgba(120,169,255,.14);color:var(--blue)}
-.flow{display:flex;align-items:stretch;gap:10px;margin:24px 0;flex-wrap:wrap}
-.flow .step{flex:1;min-width:145px;text-align:center;padding:20px 14px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
-.arrow{align-self:center;color:var(--mint);font-size:1.5rem}
-.code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;background:#080d19;border:1px solid var(--line);border-radius:12px;padding:14px 17px;color:#c5f6e7;display:block;white-space:pre-wrap;line-height:1.7}
-.table{width:100%;border-collapse:collapse;margin-top:18px;font-size:clamp(.86rem,1.25vw,1rem)}
-.table th,.table td{text-align:left;padding:13px 14px;border-bottom:1px solid var(--line);vertical-align:top}
-.table th{color:var(--mint);font-size:.82rem;text-transform:uppercase;letter-spacing:.08em}
-.table td{color:var(--muted);line-height:1.5}
-.table td:first-child{color:var(--text);font-weight:700}
-.bigquote{font-size:clamp(1.5rem,3vw,2.7rem);line-height:1.3;max-width:950px;letter-spacing:-.025em}
-.center{text-align:center;align-items:center}
-.center .sub{margin-inline:auto}
-.timeline{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:24px}
-.state{padding:17px;border-radius:15px;border:1px solid var(--line);background:var(--panel);min-height:120px}
-.state b{display:block;margin-bottom:8px}
-.state small{color:var(--muted);line-height:1.45;display:block}
-.state:nth-child(1){border-top:3px solid var(--gold)}.state:nth-child(2){border-top:3px solid var(--blue)}.state:nth-child(3){border-top:3px solid var(--pink)}.state:nth-child(4){border-top:3px solid var(--mint)}
-.footer{position:fixed;bottom:0;left:0;right:0;height:62px;padding:0 28px;display:flex;align-items:center;gap:18px;background:linear-gradient(transparent,rgba(7,11,22,.92) 35%);z-index:5}
-.progress{height:3px;background:rgba(255,255,255,.13);flex:1;border-radius:5px;overflow:hidden}
-.progress span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--mint));transition:width .35s}
-.counter{font-size:.82rem;color:var(--muted);min-width:48px;text-align:right}
-.nav{display:flex;gap:7px}
-button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px 13px;cursor:pointer;font-size:.9rem}
-button:hover{border-color:var(--blue);background:#223151}
-.hint{font-size:.78rem;color:var(--muted)}
-.reveal{animation:rise .65s both}
-.slide.active .reveal:nth-child(2){animation-delay:.08s}.slide.active .reveal:nth-child(3){animation-delay:.16s}.slide.active .reveal:nth-child(4){animation-delay:.24s}
-@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
-
-/* Visual learning diagrams */
-.diagram{margin:18px 0;padding:18px;border:1px solid var(--line);border-radius:22px;background:linear-gradient(145deg,rgba(24,35,59,.82),rgba(9,15,29,.9));}
-.diagram-title{font-size:.82rem;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;margin-bottom:18px}
-.arch{display:grid;grid-template-columns:1fr 1fr;gap:18px}
-.arch-panel{border:1px solid var(--line);border-radius:18px;padding:18px;background:rgba(8,13,25,.45)}
-.arch-panel h3{text-align:center;margin-bottom:16px}
-.server{border:1px solid rgba(120,169,255,.45);background:rgba(120,169,255,.12);border-radius:14px;padding:14px;text-align:center;font-weight:800}
-.server small,.repo small{display:block;color:var(--muted);font-weight:500;margin-top:5px}
-.connector{height:28px;display:flex;align-items:center;justify-content:center;color:var(--mint);font-size:1.4rem}
-.clients{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.client{border:1px solid var(--line);border-radius:12px;padding:10px 5px;text-align:center;background:var(--panel);font-size:.84rem}
-.client .emoji{font-size:1.3rem;display:block;margin-bottom:4px}
-.repo{border:1px solid rgba(110,231,194,.35);background:rgba(110,231,194,.09);border-radius:14px;padding:12px;text-align:center}
-.repo strong{display:block}.repo small{font-size:.75rem}
-.diagram-note{color:var(--muted);font-size:.88rem;text-align:center;margin-top:14px}
-.lifecycle{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;align-items:stretch}
-.life{position:relative;border-radius:16px;padding:16px;border:1px solid var(--line);background:var(--panel);min-height:130px}
-.life .symbol{font-size:1.55rem;margin-bottom:10px}.life h3{font-size:1rem}.life p{font-size:.88rem;line-height:1.45}
-.life.gold{border-top:3px solid var(--gold)}.life.blue{border-top:3px solid var(--blue)}.life.pink{border-top:3px solid var(--pink)}.life.mint{border-top:3px solid var(--mint)}
-.lifecycle-arrow{position:absolute;right:-15px;top:48%;z-index:2;color:var(--mint);font-size:1.2rem}
-.parallel{display:grid;grid-template-columns:150px 1fr 150px;gap:12px;align-items:center;margin:20px 0}
-.branch-main{border:1px solid rgba(110,231,194,.4);border-radius:14px;padding:14px;text-align:center;background:rgba(110,231,194,.08)}
-.branch-lines{display:grid;gap:12px}.branch{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--panel);position:relative}
-.branch.a{border-left:3px solid var(--blue)}.branch.b{border-left:3px solid var(--pink)}
-.branch small{color:var(--muted);display:block;margin-top:4px}
-.pr-flow{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:18px 0}
-.pr-step{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:12px 14px;text-align:center;min-width:110px}
-.pr-step strong{display:block}.pr-step small{color:var(--muted)}
-.platform-shot{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff;color:#18202a}
-.platform-shot img{display:block;width:100%;height:165px;object-fit:contain;object-position:center;background:#f7f8fa}
-.platform-label{padding:10px 12px;background:var(--panel);color:var(--text)}
-.platform-label h3{margin:0 0 5px}.platform-label p{font-size:.84rem;margin:0}
-.platform-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:14px 0}
-.platform-feature{margin-top:8px;border:1px solid var(--line);border-radius:12px;padding:12px;background:rgba(255,255,255,.03)}
-.compact-note{font-size:.92rem;line-height:1.5;margin-top:10px}
-.comparison{margin-top:8px}
-.slide h2{max-width:100%}
-.slide .diagram{flex-shrink:0}
-.platform-feature b{display:block;color:var(--mint);margin-bottom:4px}.platform-feature span{color:var(--muted);font-size:.85rem}
-@media(max-width:760px){.arch,.platform-grid{grid-template-columns:1fr}.lifecycle{grid-template-columns:repeat(2,1fr)}.parallel{grid-template-columns:1fr}.platform-shot img{height:220px}.lifecycle-arrow{display:none}.pr-flow{align-items:stretch}.pr-step{min-width:calc(50% - 16px);flex:1}.pr-flow .arrow{display:none}.slide{padding-left:20px;padding-right:20px}.diagram{padding:14px}}
+.accent{color:var(--cyan)}.pink{color:var(--pink)}.yellow{color:var(--yellow)}.green{color:var(--green)}
+.sub{font-size:21px;max-width:720px}
+.tag{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:#1a2741;padding:9px 14px;border-radius:999px;color:#dbe6ff;font-size:14px;font-weight:700}
+.row{display:flex;gap:18px;align-items:stretch}.col{flex:1;min-width:0}
+.panel{background:linear-gradient(150deg,#1a2741,#131d32);border:1px solid var(--line);border-radius:18px;padding:22px}
+.panel p{font-size:16px;margin:6px 0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.bigword{font-size:clamp(30px,4vw,48px);font-weight:850;letter-spacing:-.04em}
+.muted{color:var(--muted)}
+.pill{display:inline-block;border-radius:8px;padding:5px 9px;font-size:13px;font-weight:800}
+.pill.blue{background:#263d69;color:#a9c6ff}.pill.pink{background:#512c45;color:#ffb4ce}.pill.green{background:#214b43;color:#a7f0c9}
+.flow{display:flex;align-items:center;justify-content:center;gap:12px;margin:20px 0}
+.node{min-width:120px;text-align:center;padding:15px 13px;border-radius:14px;background:#202e4b;border:1px solid #50658e;font-weight:800}
+.arrow{font-size:26px;color:var(--muted)}
+.branchbox{border:1px solid var(--line);border-radius:18px;padding:18px;background:#0f192c}
+.branch-title{font-size:14px;color:var(--muted);font-weight:800;margin-bottom:15px}
+.commits{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.commit{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:900;background:#29416e;border:2px solid var(--blue);color:#e8f0ff}
+.commit.p{background:#512b46;border-color:var(--pink)}.commit.m{background:#225044;border-color:var(--green)}
+.connector{height:3px;width:22px;background:#7183a6;border-radius:4px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.step{display:flex;gap:14px;align-items:flex-start;margin:13px 0}
+.num{flex:0 0 34px;height:34px;border-radius:11px;background:#263d69;color:#bcd2ff;display:grid;place-items:center;font-weight:900}
+.step p{font-size:16px;margin:2px 0}
+.code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;background:#0a1222;border:1px solid #34415f;border-radius:12px;padding:14px 16px;color:#c9dcff;font-size:15px;line-height:1.7}
+.marker{font-family:ui-monospace,monospace;color:var(--pink);font-weight:800}
+.terminal{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.terminal .code{min-height:120px}
+.compare{width:100%;border-collapse:collapse;margin-top:6px;font-size:16px}
+.compare th{text-align:left;color:var(--muted);font-size:13px;text-transform:uppercase;letter-spacing:.1em;padding:12px;border-bottom:1px solid var(--line)}
+.compare td{padding:15px 12px;border-bottom:1px solid #2a3854;vertical-align:top}
+.compare td:first-child{color:var(--muted);width:20%}
+.compare td:nth-child(2){color:#bcd2ff}.compare td:nth-child(3){color:#ffbad1}
+.footer{position:absolute;left:66px;right:66px;bottom:25px;display:flex;align-items:center;justify-content:space-between;color:#7888a8;font-size:13px}
+.progress{height:4px;width:150px;background:#26334e;border-radius:8px;overflow:hidden}.progress span{display:block;height:100%;background:var(--cyan);width:0}
+.controls{position:fixed;bottom:17px;right:24px;display:flex;gap:8px;z-index:10}
+button{border:1px solid #425474;background:#17243b;color:#eaf1ff;border-radius:12px;padding:10px 14px;font-weight:800;cursor:pointer}
+button:hover{background:#263b60}
+.hint{position:fixed;bottom:21px;left:24px;color:#8392b1;font-size:12px}
+.center{justify-content:center}
+.callout{border-left:4px solid var(--yellow);padding:12px 18px;background:#2b2a25;border-radius:0 12px 12px 0;color:#ffe4a8;font-size:17px}
 @media(max-width:760px){
- .slide{padding:30px 22px 90px;justify-content:flex-start;padding-top:8vh}
- .grid,.grid.three{grid-template-columns:1fr}
- .timeline{grid-template-columns:repeat(2,1fr)}
- .flow{flex-direction:column}.arrow{transform:rotate(90deg)}
- .footer{padding:0 14px;gap:10px}
- .hint{display:none}
- .table th,.table td{padding:9px 7px}
+ .deck{padding:8px}.slide{width:98vw;height:94vh;padding:28px 24px 58px;border-radius:18px;overflow:auto}
+ .row,.split,.grid2,.grid3,.terminal{grid-template-columns:1fr;display:grid}
+ h1{font-size:42px}h2{font-size:30px}p{font-size:16px}.sub{font-size:18px}
+ .footer{left:24px;right:24px;bottom:15px}.controls{bottom:8px;right:10px}.hint{display:none}
+ .flow{gap:5px}.node{min-width:0;padding:10px 8px;font-size:13px}.arrow{font-size:18px}
+ .compare{font-size:13px}.compare td{padding:9px 6px}
 }
-@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 
-/* Slide 4 only: keep its title visible when the content is taller than the viewport. */
-.slide:nth-of-type(4){justify-content:flex-start;padding-top:clamp(24px,3vh,40px)}
+/* Responsive fit: never crop slide content; scroll inside a slide only when needed. */
+html, body { min-height:100%; }
+.deck { min-height:100dvh; height:100dvh; padding:16px; }
+.slide {
+  width:min(1180px, 96vw);
+  height:calc(100dvh - 32px);
+  max-height:calc(100dvh - 32px);
+  min-height:0;
+  padding:clamp(22px, 4vw, 48px) clamp(22px, 5vw, 60px) 26px;
+  overflow-x:hidden;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+  scrollbar-color:#526789 transparent;
+}
+.slide.active { display:flex; flex-direction:column; }
+.slide > * { flex-shrink:0; }
+.footer {
+  position:static;
+  left:auto; right:auto; bottom:auto;
+  margin-top:auto;
+  padding-top:22px;
+  flex-shrink:0;
+}
+.controls { bottom:12px; right:16px; }
+.hint { bottom:16px; left:18px; }
+@media (max-width:900px) {
+  .deck { padding:10px; }
+  .slide { width: min(100%, 1180px); height:calc(100dvh - 20px); max-height:calc(100dvh - 20px); padding:28px 28px 24px; }
+  .grid3 { gap:10px; }
+  .panel { padding:17px; }
+  .flow { flex-wrap:wrap; }
+}
+@media (max-width:760px) {
+  .deck { padding:6px; }
+  .slide { width:100%; height:calc(100dvh - 12px); max-height:calc(100dvh - 12px); padding:24px 18px 22px; border-radius:16px; }
+  .slide .row, .slide .split, .slide .grid2, .slide .grid3, .slide .terminal { display:grid; grid-template-columns:minmax(0,1fr); }
+  .slide h1 { font-size:clamp(34px, 9vw, 46px); }
+  .slide h2 { font-size:clamp(27px, 7vw, 34px); }
+  .slide p { font-size:15px; }
+  .slide .sub { font-size:17px; }
+  .slide .branchbox { padding:14px; }
+  .slide .commits { gap:6px; }
+  .slide .commit { width:34px; height:34px; }
+  .slide .connector { width:12px; }
+  .slide .compare { font-size:12px; }
+  .slide .compare td { padding:8px 5px; }
+  .footer { padding-top:18px; padding-bottom:34px; font-size:11px; }
+  .controls { bottom:8px; right:8px; }
+  .controls button { padding:8px 11px; }
+  .hint { display:none; }
+}
+@media (max-height:700px) and (min-width:761px) {
+  .slide { padding-top:24px; padding-bottom:18px; }
+  .kicker { margin-bottom:10px; }
+  h2 { margin-bottom:14px; }
+  .panel { padding:15px; }
+  .footer { padding-top:12px; }
+}
+
 </style>
 </head>
 <body>
-<main class="deck" id="deck">
-<section class="slide active center">
-  <div class="eyebrow reveal">Kick-off · Nền tảng cộng tác lập trình</div>
-  <h1 class="reveal"><span class="accent">Git</span> <span style="color:#7785a5">&</span><br><span class="mint">GitHub</span></h1>
-  <p class="sub reveal">Từ quản lý phiên bản đến cộng tác phát triển phần mềm theo nhóm.</p>
-  <div class="reveal" style="margin-top:24px"><span class="tag">Version Control</span><span class="tag">Repository</span><span class="tag">Teamwork</span></div>
-  <p class="hint reveal" style="margin-top:42px">Dùng ← → hoặc Space để chuyển slide · Nhấn F để toàn màn hình</p>
+<div class="deck">
+<section class="slide active">
+ <div class="kicker">Git teamwork · mini presentation</div>
+ <h1>CONFLICT<br><span class="accent">MERGE</span> <span class="muted">&</span> <span class="pink">REBASE</span></h1>
+ <p class="sub">Hai người cùng sửa code. Git nên xử lý thế nào khi các thay đổi “đụng nhau”?</p>
+ <div style="margin-top:34px;display:flex;gap:12px;flex-wrap:wrap">
+  <span class="tag">01 · Hiểu conflict</span><span class="tag">02 · Resolve bằng merge</span><span class="tag">03 · Resolve bằng rebase</span><span class="tag">04 · So sánh</span>
+ </div>
+ <div style="position:absolute;right:7%;bottom:15%;font-size:110px;opacity:.12">⑂</div>
+ <div class="footer"><span>GIT / GITHUB</span><span>01 / 08</span></div>
 </section>
 
 <section class="slide">
-  <div class="eyebrow">01 · The problem</div>
-  <h2 class="reveal">Vì sao cần <span class="accent">quản lý phiên bản</span>?</h2>
-  <p class="sub reveal">Hãy tưởng tượng cả nhóm cùng sửa một project nhưng không có cách ghi lại lịch sử thay đổi.</p>
-  <div class="grid three reveal">
-    <div class="card"><span class="pill">Vấn đề 01</span><h3 style="margin-top:14px">Mất dấu thay đổi</h3><p>Không rõ ai sửa file nào, sửa lúc nào và vì sao.</p></div>
-    <div class="card"><span class="pill">Vấn đề 02</span><h3 style="margin-top:14px">Khó quay lại</h3><p>Bản mới bị lỗi nhưng không có phiên bản cũ đáng tin để khôi phục.</p></div>
-    <div class="card"><span class="pill">Vấn đề 03</span><h3 style="margin-top:14px">Khó làm việc nhóm</h3><p>Nhiều người sửa cùng project dễ ghi đè hoặc xung đột code.</p></div>
+ <div class="kicker">01 · The problem</div>
+ <h2>Conflict là gì?</h2>
+ <p class="sub">Git không thể tự quyết định nên giữ thay đổi nào — vì vậy cần <strong>con người chọn cách kết hợp</strong>.</p>
+ <div class="grid2" style="margin-top:28px">
+  <div class="panel">
+   <span class="pill blue">Bạn A · feature-A</span>
+   <div class="code" style="margin-top:14px">title = <span class="green">"Hello Git"</span></div>
+   <p>A sửa dòng tiêu đề theo cách của mình.</p>
   </div>
+  <div class="panel">
+   <span class="pill pink">Bạn B · feature-B</span>
+   <div class="code" style="margin-top:14px">title = <span class="pink">"Hello World"</span></div>
+   <p>B cũng sửa đúng dòng đó, theo cách khác.</p>
+  </div>
+ </div>
+ <div class="flow"><div class="node">A: Hello Git</div><div class="arrow">⚡</div><div class="node">B: Hello World</div><div class="arrow">→</div><div class="node" style="border-color:var(--yellow)">Git cần bạn chọn</div></div>
+ <div class="footer"><span>Hai thay đổi mâu thuẫn trực tiếp</span><span>02 / 08</span></div>
 </section>
 
 <section class="slide">
-  <div class="eyebrow">02 · Git</div>
-  <h2 class="reveal"><span class="accent">Git</span> là gì?</h2>
-  <p class="sub reveal"><strong>Git</strong> là hệ thống quản lý phiên bản phân tán (Distributed Version Control System – DVCS), dùng để theo dõi thay đổi trong file và mã nguồn.</p>
-  <div class="grid reveal">
-    <div class="card"><h3 class="mint">Theo dõi lịch sử</h3><p>Mỗi lần commit tạo một mốc lưu thay đổi có thể tra cứu và so sánh.</p></div>
-    <div class="card"><h3 class="blue">Phát triển song song</h3><p>Branch cho phép thử nghiệm tính năng độc lập với nhánh chính.</p></div>
-    <div class="card"><h3 class="pink">Làm việc phân tán</h3><p>Mỗi người có bản sao repository và lịch sử trên máy của mình.</p></div>
-    <div class="card"><h3 class="gold">Tích hợp thay đổi</h3><p>Merge kết hợp công việc; conflict cần được giải quyết khi thay đổi không tương thích.</p></div>
+ <div class="kicker">01 · When does it happen?</div>
+ <h2>Khi nào conflict xuất hiện?</h2>
+ <div class="grid3" style="margin-top:28px">
+  <div class="panel">
+   <div class="bigword pink">01</div><h3>Cùng một dòng</h3>
+   <p>Hai nhánh sửa cùng dòng trong một file.</p>
+   <div class="code">A: <span class="green">x = 1</span><br>B: <span class="pink">x = 2</span></div>
   </div>
+  <div class="panel">
+   <div class="bigword yellow">02</div><h3>Xóa vs sửa</h3>
+   <p>Một nhánh xóa file, nhánh kia vẫn chỉnh sửa file đó.</p>
+   <div class="flow"><span class="pill pink">DELETE</span><span class="arrow">↔</span><span class="pill blue">EDIT</span></div>
+  </div>
+  <div class="panel">
+   <div class="bigword accent">03</div><h3>Đang đồng bộ</h3>
+   <p>Thường gặp khi merge, rebase, pull hoặc cherry-pick.</p>
+   <div class="flow"><span class="node">Git</span><span class="arrow">⇄</span><span class="node">Branch</span></div>
+  </div>
+ </div>
+ <div class="callout" style="margin-top:24px">Không phải cứ nhiều người cùng code là có conflict. Conflict xảy ra khi Git không thể tự kết hợp các thay đổi.</div>
+ <div class="footer"><span>Conflict = cần quyết định thủ công</span><span>03 / 08</span></div>
 </section>
 
 <section class="slide">
-  <div class="eyebrow">03 · Version control systems</div>
-  <h2 class="reveal">Ngoài Git còn có gì?</h2>
-  <p class="reveal">Các hệ thống quản lý phiên bản có thể được chia thành hai hướng chính.</p>
-  <div class="diagram reveal">
-    <div class="diagram-title">Visual comparison · Repository architecture</div>
-    <div class="arch">
-      <div class="arch-panel"><h3 class="gold">Centralized · CVCS</h3><div class="server">☁️ Central Server<small>Repository + history</small></div><div class="connector">↓ checkout / commit ↑</div><div class="clients"><div class="client"><span class="emoji">💻</span>User A</div><div class="client"><span class="emoji">💻</span>User B</div><div class="client"><span class="emoji">💻</span>User C</div></div><p class="diagram-note">Server trung tâm là nơi lưu lịch sử chính.</p></div>
-      <div class="arch-panel"><h3 class="mint">Distributed · DVCS</h3><div class="repo">☁️ Remote Repository<small>GitHub / GitLab</small></div><div class="connector">↙ clone / push / pull ↘</div><div class="clients"><div class="client"><span class="emoji">💻</span><strong>User A</strong><small>Full history</small></div><div class="client"><span class="emoji">💻</span><strong>User B</strong><small>Full history</small></div><div class="client"><span class="emoji">💻</span><strong>User C</strong><small>Full history</small></div></div><p class="diagram-note">Mỗi máy có repository và lịch sử riêng.</p></div>
-    </div>
+ <div class="kicker">02 · Resolve with merge</div>
+ <h2>Merge: giữ lại hai lịch sử</h2>
+ <p>Git kết hợp nhánh vào nhánh hiện tại và tạo một <strong>merge commit</strong>.</p>
+ <div class="branchbox" style="margin-top:22px">
+  <div class="branch-title">TRƯỚC KHI MERGE</div>
+  <div style="display:grid;gap:18px">
+   <div><span class="pill blue">main</span><div class="commits" style="margin-top:9px"><span class="commit">A</span><span class="connector"></span><span class="commit">B</span></div></div>
+   <div><span class="pill pink">feature</span><div class="commits" style="margin-top:9px"><span class="commit">A</span><span class="connector"></span><span class="commit p">C</span><span class="connector"></span><span class="commit p">D</span></div></div>
   </div>
-  <table class="table reveal">
-    <thead><tr><th>Công cụ</th><th>Mô hình</th><th>Điểm đáng chú ý</th></tr></thead>
-    <tbody>
-      <tr><td>Git</td><td>Phân tán</td><td>Phổ biến trong phát triển phần mềm hiện đại.</td></tr>
-      <tr><td>SVN</td><td>Tập trung</td><td>Mô hình máy chủ trung tâm, vẫn gặp trong một số tổ chức.</td></tr>
-      <tr><td>Mercurial</td><td>Phân tán</td><td>DVCS có triết lý tương tự Git.</td></tr>
-      <tr><td>Fossil</td><td>Phân tán</td><td>Tích hợp quản lý phiên bản, ticket và wiki.</td></tr>
-    </tbody>
-  </table>
+ </div>
+ <div class="flow"><span class="arrow">↓</span><span class="tag">git merge feature</span><span class="arrow">↓</span></div>
+ <div class="branchbox">
+  <div class="branch-title">SAU KHI MERGE · CÓ ĐIỂM HỘI TỤ</div>
+  <div class="commits"><span class="commit">A</span><span class="connector"></span><span class="commit">B</span><span class="connector"></span><span class="commit m">M</span><span class="muted">← merge commit</span></div>
+  <div class="commits" style="margin-top:10px;margin-left:52px"><span class="commit p">C</span><span class="connector"></span><span class="commit p">D</span><span class="arrow">↗</span></div>
+ </div>
+ <div class="footer"><span>Lịch sử phân nhánh · lưu dấu quá trình hợp nhất</span><span>04 / 08</span></div>
 </section>
 
 <section class="slide">
-  <div class="eyebrow">04 · GitHub</div>
-  <h2 class="reveal"><span class="mint">GitHub</span> là gì?</h2>
-  <p class="sub reveal">GitHub là nền tảng lưu trữ repository Git và cung cấp công cụ để cộng tác phát triển phần mềm.</p>
-  <div class="grid three reveal">
-    <div class="card"><h3>Repository</h3><p>Nơi lưu mã nguồn và lịch sử commit của dự án.</p></div>
-    <div class="card"><h3>Pull Request</h3><p>Đề xuất đưa thay đổi vào nhánh khác, thường kèm review.</p></div>
-    <div class="card"><h3>Issues</h3><p>Ghi nhận bug, yêu cầu tính năng và công việc.</p></div>
-    <div class="card"><h3>Actions</h3><p>Tự động hóa kiểm thử, build và quy trình CI/CD.</p></div>
-    <div class="card"><h3>Projects</h3><p>Theo dõi tiến độ và tổ chức công việc nhóm.</p></div>
-    <div class="card"><h3>Code Review</h3><p>Thảo luận và kiểm tra chất lượng thay đổi trước khi tích hợp.</p></div>
+ <div class="kicker">02 · Resolve conflict</div>
+ <h2>Giải quyết conflict bằng Merge</h2>
+ <div class="split" style="margin-top:16px">
+  <div>
+   <div class="step"><span class="num">1</span><p>Chạy <strong>git status</strong> để tìm file lỗi.</p></div>
+   <div class="step"><span class="num">2</span><p>Mở file, tìm vùng Git đánh dấu.</p></div>
+   <div class="code"><span class="marker">&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD</span><br>Code nhánh hiện tại<br><span class="marker">=======</span><br>Code nhánh được merge vào<br><span class="marker">&gt;&gt;&gt;&gt;&gt;&gt;&gt; feature</span></div>
+   <div class="step"><span class="num">3</span><p>Chọn / kết hợp code hợp lý, xóa marker.</p></div>
+   <div class="step"><span class="num">4</span><p><strong>git add</strong> → <strong>git commit</strong>.</p></div>
   </div>
-  <p class="bigquote reveal" style="margin-top:24px"><strong>Git ≠ GitHub</strong><br><span style="color:var(--muted);font-size:.72em">Git là công cụ quản lý phiên bản; GitHub là một nền tảng cộng tác sử dụng Git.</span></p>
-</section>
-
-<section class="slide">
-  <div class="eyebrow">05 · Git hosting alternatives</div>
-  <h2 class="reveal">Có thể dùng gì thay GitHub?</h2>
-  <div class="platform-grid reveal">
-    <div class="platform-shot"><img src="https://github.github.com/gh-aw/videos/create-workflow-on-github.png" alt="GitHub repository interface screenshot"><div class="platform-label"><h3 class="mint">GitHub</h3><p>Repository · Issues · Pull Requests · Actions</p><small><a href="https://github.github.com/gh-aw/setup/creating-workflows/" target="_blank" rel="noreferrer">Nguồn ảnh ↗</a></small></div></div>
-    <div class="platform-shot"><img src="https://images.ctfassets.net/il1yandlcjgk/4OgcN7DUjZIVSAHQeWnlHf/17ce971afa0d596f2d2f2fa503c45ea1/2023-06-20-existing-repo.png" alt="GitLab project repository interface screenshot"><div class="platform-label"><h3 class="blue">GitLab</h3><p>Project sidebar · Merge Requests · DevOps stages</p><small><a href="https://circleci.com/blog/pushing-a-project-to-gitlab/" target="_blank" rel="noreferrer">Nguồn ảnh ↗</a></small></div></div>
-    <div class="platform-shot"><img src="https://livedemo-cdn.s3.amazonaws.com/flix-images/ebqfz5pzc4s8cgdx8pmxww06k3kf.png" alt="Bitbucket repository interface screenshot"><div class="platform-label"><h3 class="pink">Bitbucket</h3><p>Repository · Pull Requests · Pipelines · Jira</p><small><a href="https://livedemo.ai/tutorials/how-to-create-a-pull-request-in-bitbucket/" target="_blank" rel="noreferrer">Nguồn ảnh ↗</a></small></div></div>
-  </div>
-  <div class="grid three reveal comparison">
-    <div class="platform-feature"><b>GitHub</b><span>Repository và cộng tác cộng đồng; nổi bật với Issues, Pull Requests, Actions.</span></div>
-    <div class="platform-feature"><b>GitLab</b><span>Workflow DevOps tích hợp từ planning, code đến CI/CD.</span></div>
-    <div class="platform-feature"><b>Bitbucket</b><span>Tích hợp chặt với Jira và công cụ Atlassian.</span></div>
-  </div>
-  <p class="reveal compact-note">Ngoài ra còn có Gitea (self-host nhẹ) và Codeberg (hướng đến phần mềm tự do). Git là VCS; GitHub, GitLab và Bitbucket là nền tảng hosting/cộng tác.</p>
-  <p class="hint reveal">Ảnh giao diện tham khảo; UI có thể thay đổi theo phiên bản.</p>
-</section>
-
-<section class="slide">
-  <div class="eyebrow">06 · Git internals</div>
-  <h2 class="reveal">Git quản lý code qua những khu vực nào?</h2>
-  <div class="diagram reveal">
-    <div class="diagram-title">Luồng thay đổi từ máy cá nhân lên remote</div>
-    <div class="flow">
-      <div class="step"><span class="pill">01</span><h3 style="margin-top:12px">📝 Working Directory</h3><p style="font-size:.9rem">Chỉnh sửa file trực tiếp trên máy.</p><code class="code">edit file</code></div><div class="arrow">→</div>
-      <div class="step"><span class="pill">02</span><h3 style="margin-top:12px">📦 Staging Area</h3><p style="font-size:.9rem">Chọn thay đổi muốn ghi nhận.</p><code class="code">git add</code></div><div class="arrow">→</div>
-      <div class="step"><span class="pill">03</span><h3 style="margin-top:12px">🗃️ Local Repository</h3><p style="font-size:.9rem">Tạo snapshot trong lịch sử.</p><code class="code">git commit</code></div>
-    </div>
-    <div class="connector">↓ git push · ↑ git fetch / git pull</div>
-    <div class="repo"><strong>☁️ Remote Repository</strong><small>Repository trên server — ví dụ GitHub</small></div>
-    <p class="diagram-note">Push gửi commit lên remote; fetch/pull lấy dữ liệu từ remote về.</p>
-  </div>
-</section>
-
-<section class="slide">
-  <div class="eyebrow">07 · File lifecycle</div>
-  <h2 class="reveal">Vòng đời trạng thái của một file</h2>
-  <div class="diagram reveal"><div class="diagram-title">File lifecycle · Trạng thái và thao tác</div>
-     <div class="git-life-wrap">
-       <div class="git-life-tracked">Tracked <span>Unmodified · Modified · Staged</span></div>
-       <svg class="git-life-svg" viewBox="0 0 1000 510" role="img" aria-label="Sơ đồ vòng đời file Git: Untracked sang Staged qua git add; Staged sang Unmodified qua git commit; Unmodified sang Modified khi chỉnh sửa; Modified sang Staged qua git add; Unmodified sang Untracked khi ngừng theo dõi.">
-         <defs><marker id="gitArrow" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#8bbaff"/></marker></defs>
-         <g stroke="rgba(180,195,230,.28)" stroke-width="2"><path d="M125 95 V480 M370 95 V480 M620 95 V480 M870 95 V480"/></g>
-         <g font-family="Inter,Segoe UI,sans-serif" text-anchor="middle" font-size="21" font-weight="700">
-           <rect x="28" y="30" width="194" height="65" rx="13" fill="#4a202c" stroke="#f3a6d8"/><text x="125" y="70" fill="#ffd2e9">Untracked</text>
-           <rect x="273" y="30" width="194" height="65" rx="13" fill="#192d4b" stroke="#78a9ff"/><text x="370" y="70" fill="#c8ddff">Unmodified</text>
-           <rect x="523" y="30" width="194" height="65" rx="13" fill="#482b44" stroke="#f3a6d8"/><text x="620" y="70" fill="#ffd2ed">Modified</text>
-           <rect x="773" y="30" width="194" height="65" rx="13" fill="#173e35" stroke="#6ee7c2"/><text x="870" y="70" fill="#b6ffe6">Staged</text>
-         </g>
-         <g stroke="#8bbaff" stroke-width="6" fill="none" marker-end="url(#gitArrow)" stroke-linecap="round">
-           <path d="M130 157 H858"/><path d="M858 245 H385"/><path d="M385 325 H605"/><path d="M635 402 H855"/><path d="M354 473 H145"/>
-         </g>
-         <g fill="#edf2ff" font-family="Inter,Segoe UI,sans-serif" text-anchor="middle" font-size="18">
-           <text x="490" y="145">Track the file · git add</text>
-           <text x="625" y="232">Commit the file · git commit</text>
-           <text x="492" y="312">Edit the file · chỉnh sửa</text>
-           <text x="744" y="389">Stage the file · git add</text>
-           <text x="250" y="458">Remove from tracking · git rm --cached</text>
-         </g>
-       </svg>
-     </div>
-     <p class="diagram-note">Tracked gồm ba trạng thái: Unmodified, Modified và Staged. Sau khi commit, file trở về Unmodified; chỉnh sửa tiếp sẽ chuyển sang Modified.</p>
+  <div class="panel">
+   <h3>Trong VS Code</h3>
+   <div class="code" style="margin:14px 0">
+    <span class="green">Accept Current Change</span><br>
+    <span class="pink">Accept Incoming Change</span><br>
+    <span class="yellow">Accept Both Changes</span><br>
+    <span class="accent">Compare Changes</span>
    </div>
-   <p class="reveal compact-note">Lưu ý: <code>git rm --cached &lt;file&gt;</code> bỏ file khỏi index và cần commit để ghi nhận việc ngừng theo dõi. File vẫn tồn tại trên máy; nếu dùng <code>git rm &lt;file&gt;</code>, Git còn xóa file khỏi working directory.</p>
+   <p>Hoặc mở <strong>Merge Editor</strong>:</p>
+   <div class="flow" style="gap:6px"><div class="node">Incoming</div><div class="node">Current</div></div>
+   <div style="text-align:center;color:var(--cyan);font-size:25px">↓</div>
+   <div class="node" style="width:100%;border-color:var(--green)">Result → Complete Merge</div>
+   <p style="margin-top:14px">Sau đó Stage Changes và Commit trên Source Control.</p>
+  </div>
+ </div>
+ <div class="footer"><span>Merge: sửa xong → commit để kết thúc</span><span>05 / 08</span></div>
 </section>
 
 <section class="slide">
-  <div class="eyebrow">08 · Team workflow</div>
-  <h2 class="reveal">Một team dùng Git & GitHub ra sao?</h2>
-  <p class="reveal">Ví dụ: hai thành viên cùng phát triển website.</p>
-  <div class="diagram reveal"><div class="diagram-title">Parallel development · Hai thành viên, hai feature branch</div>
-    <div class="parallel"><div class="branch-main"><strong>main</strong><small>Code ổn định</small></div><div class="branch-lines"><div class="branch a"><strong class="accent">feature/login</strong><small>👩‍💻 Thành viên A · Giao diện đăng nhập</small></div><div class="branch b"><strong class="pink">feature/register</strong><small>👨‍💻 Thành viên B · Giao diện đăng ký</small></div></div><div class="branch-main"><strong>Pull Request</strong><small>Review → Merge</small></div></div>
-    <div class="pr-flow"><div class="pr-step"><strong>Clone</strong><small>Lấy project</small></div><span class="arrow">→</span><div class="pr-step"><strong>Branch</strong><small>Tách công việc</small></div><span class="arrow">→</span><div class="pr-step"><strong>Commit</strong><small>Lưu thay đổi</small></div><span class="arrow">→</span><div class="pr-step"><strong>Push</strong><small>Đẩy lên remote</small></div><span class="arrow">→</span><div class="pr-step"><strong>PR</strong><small>Đề xuất tích hợp</small></div><span class="arrow">→</span><div class="pr-step"><strong>Review</strong><small>Kiểm tra code</small></div><span class="arrow">→</span><div class="pr-step"><strong>Merge</strong><small>Vào main</small></div></div>
+ <div class="kicker">03 · Resolve with rebase</div>
+ <h2>Rebase: viết lại điểm bắt đầu</h2>
+ <p>Git đặt các commit của nhánh hiện tại nối tiếp trên đầu nhánh gốc mới.</p>
+ <div class="grid2" style="margin-top:20px">
+  <div class="branchbox">
+   <div class="branch-title">TRƯỚC REBASE</div>
+   <div style="margin:14px 0"><span class="pill blue">main</span><div class="commits" style="margin-top:8px"><span class="commit">A</span><span class="connector"></span><span class="commit">B</span><span class="connector"></span><span class="commit">C</span></div></div>
+   <div><span class="pill pink">feature</span><div class="commits" style="margin-top:8px"><span class="commit">A</span><span class="connector"></span><span class="commit p">D</span><span class="connector"></span><span class="commit p">E</span></div></div>
   </div>
-  <p class="reveal compact-note">Mỗi thành viên làm trên branch riêng. Sau khi review và xử lý conflict (nếu có), thay đổi được merge vào nhánh chính.</p>
+  <div class="branchbox">
+   <div class="branch-title">SAU REBASE · LỊCH SỬ THẲNG</div>
+   <div class="commits" style="margin:38px 0 20px"><span class="commit">A</span><span class="connector"></span><span class="commit">B</span><span class="connector"></span><span class="commit">C</span><span class="connector"></span><span class="commit p">D'</span><span class="connector"></span><span class="commit p">E'</span></div>
+   <p><span class="pink">D', E'</span>: commit mới được tạo lại trên base mới.</p>
+  </div>
+ </div>
+ <div class="callout" style="margin-top:20px">Rebase làm lịch sử tuyến tính, nhưng commit được phát lại có thể mang hash mới.</div>
+ <div class="footer"><span>Rebase = replay commit trên base mới</span><span>06 / 08</span></div>
 </section>
 
 <section class="slide">
-  <div class="eyebrow">09 · Useful commands</div>
-  <h2 class="reveal">Một số lệnh Git nên biết</h2>
-  <table class="table reveal">
-    <thead><tr><th>Lệnh</th><th>Công dụng</th></tr></thead>
-    <tbody>
-      <tr><td><code>git init</code></td><td>Khởi tạo repository Git mới.</td></tr>
-      <tr><td><code>git clone URL</code></td><td>Sao chép repository từ remote về máy.</td></tr>
-      <tr><td><code>git status</code></td><td>Xem trạng thái file và working tree.</td></tr>
-      <tr><td><code>git add .</code></td><td>Đưa các thay đổi phù hợp vào staging.</td></tr>
-      <tr><td><code>git commit -m "..."</code></td><td>Tạo commit từ nội dung đã staged.</td></tr>
-      <tr><td><code>git branch</code></td><td>Liệt kê hoặc quản lý branch.</td></tr>
-      <tr><td><code>git pull</code></td><td>Fetch và tích hợp thay đổi từ remote.</td></tr>
-      <tr><td><code>git push</code></td><td>Đẩy commit lên remote.</td></tr>
-    </tbody>
-  </table>
-  <p class="reveal" style="font-size:.9rem">Tip: chạy <code>git status</code> thường xuyên để biết mình đang ở trạng thái nào.</p>
-</section>
-
-<section class="slide center">
-  <div class="eyebrow">10 · Wrap-up</div>
-  <h2 class="reveal">Điều cần nhớ</h2>
-  <div class="card reveal" style="max-width:850px;text-align:left">
-    <p>① <strong class="accent">Git</strong> theo dõi lịch sử thay đổi của mã nguồn.</p>
-    <p>② <strong class="mint">GitHub</strong> lưu trữ repository Git và hỗ trợ cộng tác.</p>
-    <p>③ <strong class="pink">add → commit → push</strong> là luồng cơ bản để lưu và chia sẻ thay đổi.</p>
-    <p>④ <strong class="gold">Branch → Pull Request → Review → Merge</strong> giúp nhóm phát triển an toàn hơn.</p>
+ <div class="kicker">03 · Resolve conflict</div>
+ <h2>Giải quyết conflict bằng Rebase</h2>
+ <div class="terminal">
+  <div class="panel">
+   <span class="pill pink">Bắt đầu</span>
+   <div class="code" style="margin-top:12px">git rebase main</div>
+   <p>Git tạm dừng tại commit gây conflict.</p>
   </div>
-  <p class="bigquote reveal" style="margin-top:28px">Git không chỉ giúp lưu code — nó giúp cả nhóm <strong>làm việc có lịch sử, có quy trình và có thể phối hợp.</strong></p>
-  <p class="reveal" style="margin-top:24px">Cảm ơn mọi người! · Q&A</p>
+  <div class="panel">
+   <span class="pill blue">Kiểm tra</span>
+   <div class="code" style="margin-top:12px">git status</div>
+   <p>Xác định file đang xung đột.</p>
+  </div>
+  <div class="panel">
+   <span class="pill yellow">Sửa file</span>
+   <div class="code" style="margin-top:12px">Sửa code<br>→ xóa conflict markers<br>→ lưu file</div>
+   <p>Cách chọn code tương tự Merge.</p>
+  </div>
+  <div class="panel">
+   <span class="pill green">Tiếp tục</span>
+   <div class="code" style="margin-top:12px">git add &lt;tên-file&gt;<br>git rebase --continue</div>
+   <p>Không chạy <strong>git commit</strong> ở bước này.</p>
+  </div>
+ </div>
+ <div class="row" style="margin-top:18px;align-items:center">
+  <div class="callout" style="flex:1">Muốn hủy toàn bộ tiến trình rebase?</div>
+  <div class="code" style="min-width:250px">git rebase --abort</div>
+ </div>
+ <p style="font-size:15px;margin-top:14px">Lưu ý: rebase có thể dừng và yêu cầu xử lý conflict ở nhiều commit trong quá trình phát lại.</p>
+ <div class="footer"><span>Rebase: add → continue (hoặc abort)</span><span>07 / 08</span></div>
 </section>
 
 <section class="slide">
-  <div class="eyebrow">Appendix · References</div>
-  <h2 class="reveal">Tài liệu tham khảo</h2>
-  <div class="grid reveal">
-    <div class="card"><h3>Pro Git Book</h3><p>Sách hướng dẫn Git từ cơ bản đến nâng cao.</p><a href="https://git-scm.com/book/en/v2" target="_blank" rel="noreferrer">git-scm.com/book</a></div>
-    <div class="card"><h3>Git Documentation</h3><p>Tài liệu chính thức về lệnh và cấu hình Git.</p><a href="https://git-scm.com/docs" target="_blank" rel="noreferrer">git-scm.com/docs</a></div>
-    <div class="card"><h3>GitHub Docs</h3><p>Hướng dẫn sử dụng GitHub và cộng tác.</p><a href="https://docs.github.com/" target="_blank" rel="noreferrer">docs.github.com</a></div>
-    <div class="card"><h3>Atlassian Git Tutorials</h3><p>Các bài giải thích trực quan về workflow Git.</p><a href="https://www.atlassian.com/git/tutorials" target="_blank" rel="noreferrer">atlassian.com/git/tutorials</a></div>
-  </div>
+ <div class="kicker">04 · Merge vs Rebase</div>
+ <h2>Chọn cách nào?</h2>
+ <table class="compare">
+  <thead><tr><th>Tiêu chí</th><th>Merge</th><th>Rebase</th></tr></thead>
+  <tbody>
+   <tr><td>Cách làm</td><td>Gộp lịch sử, tạo merge commit</td><td>Phát lại commit trên base mới</td></tr>
+   <tr><td>Lịch sử</td><td>Phân nhánh, thấy được quá trình song song</td><td>Tuyến tính, gọn và dễ đọc</td></tr>
+   <tr><td>Conflict</td><td>Thường xử lý trong lần merge đó</td><td>Có thể gặp ở từng commit được phát lại</td></tr>
+   <tr><td>Phù hợp</td><td>Gộp feature hoàn chỉnh vào nhánh chính</td><td>Cập nhật nhánh cá nhân theo nhánh chính</td></tr>
+   <tr><td>Cẩn trọng</td><td>Giữ lại lịch sử hợp nhất</td><td><strong>Không rebase nhánh public đã chia sẻ</strong></td></tr>
+  </tbody>
+ </table>
+ <div class="grid2" style="margin-top:22px">
+  <div class="panel"><div class="bigword accent">MERGE</div><p>Ưu tiên lưu lại lịch sử cộng tác.</p></div>
+  <div class="panel"><div class="bigword pink">REBASE</div><p>Ưu tiên lịch sử thẳng, gọn — trên nhánh cá nhân.</p></div>
+ </div>
+ <div class="footer"><span>Không có lựa chọn “tốt nhất” cho mọi tình huống</span><span>08 / 08</span></div>
 </section>
-</main>
-<div class="footer">
-  <span class="hint">GIT × GITHUB</span>
-  <div class="progress"><span id="bar"></span></div>
-  <span class="counter" id="counter">01 / 12</span>
-  <div class="nav"><button id="prev" aria-label="Slide trước">←</button><button id="next" aria-label="Slide tiếp">→</button></div>
 </div>
+<div class="hint">← → di chuyển · Space: tiếp · Home / End</div>
+<div class="controls"><button id="prev" aria-label="Slide trước">←</button><button id="next" aria-label="Slide tiếp">→</button></div>
 <script>
-(() => {
- const slides=[...document.querySelectorAll('.slide')], bar=document.getElementById('bar'), counter=document.getElementById('counter');
- let index=0;
- function show(n){
-   index=Math.max(0,Math.min(slides.length-1,n));
-   slides.forEach((s,i)=>s.classList.toggle('active',i===index));
-   bar.style.width=((index+1)/slides.length*100)+'%';
-   counter.textContent=String(index+1).padStart(2,'0')+' / '+String(slides.length).padStart(2,'0');
- }
- document.getElementById('prev').addEventListener('click',()=>show(index-1));
- document.getElementById('next').addEventListener('click',()=>show(index+1));
- document.addEventListener('keydown',e=>{
-   if(['ArrowRight',' ','PageDown'].includes(e.key)){e.preventDefault();show(index+1)}
-   if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();show(index-1)}
-   if(e.key==='Home')show(0);
-   if(e.key==='End')show(slides.length-1);
-   if(e.key.toLowerCase()==='f'){
-     if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();
-     else document.exitFullscreen?.();
-   }
- });
- let startX=0;
- document.addEventListener('touchstart',e=>{startX=e.changedTouches[0].clientX},{passive:true});
- document.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-startX;if(Math.abs(dx)>60)show(index+(dx<0?1:-1))},{passive:true});
- show(0);
-})();
+const slides=[...document.querySelectorAll('.slide')];let current=0;
+function show(n){current=Math.max(0,Math.min(slides.length-1,n));slides.forEach((s,i)=>s.classList.toggle('active',i===current));}
+document.getElementById('prev').onclick=()=>show(current-1);
+document.getElementById('next').onclick=()=>show(current+1);
+document.addEventListener('keydown',e=>{if(['ArrowRight',' ','PageDown'].includes(e.key)){e.preventDefault();show(current+1)}if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();show(current-1)}if(e.key==='Home')show(0);if(e.key==='End')show(slides.length-1)});
+let touchX=0;document.addEventListener('touchstart',e=>touchX=e.changedTouches[0].screenX,{passive:true});
+document.addEventListener('touchend',e=>{let dx=e.changedTouches[0].screenX-touchX;if(Math.abs(dx)>60)show(current+(dx<0?1:-1))},{passive:true});
 </script>
 </body>
 </html>
